@@ -1,0 +1,7 @@
+Metadata-Version: 2.4
+Name: dquest_pkg
+Version: 0.1
+Requires-Dist: pyspark
+Requires-Dist: pandas
+Requires-Dist: Jinja2
+Dynamic: requires-dist

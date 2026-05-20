@@ -1,0 +1,26 @@
+resources:
+  jobs:
+    dquest_framework:
+      name: ${var.prefix}dquest_framework
+
+      tasks:
+        - task_key: Wheel_File_Generation
+          job_cluster_key: soap_64gb_ram_job_cluster
+          notebook_task:
+            notebook_path: ../src/whl_file_generation.ipynb       
+            
+        - task_key: Dataquality_Rule_validation
+          depends_on:
+            - task_key: Wheel_File_Generation
+          notebook_task:
+            notebook_path: ../src/dq_rule_validation.ipynb 
+            base_parameters:
+              source_type: SOAP		  
+      job_clusters:
+        - job_cluster_key: soap_64gb_ram_job_cluster
+          new_cluster: ${var.soap_64gb_ram_job_cluster}
+      parameters:
+        - name: catalog_name
+          default: ${var.catalog_name}
+        - name: env
+          default: ${var.environment}

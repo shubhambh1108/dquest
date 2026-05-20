@@ -1,0 +1,137 @@
+# yaml-language-server: $schema=bundle_config_schema.json
+bundle:
+  name: ${var.prefix}dquest_framework 
+  uuid: 9eb24682-9097-457f-881a-75db3cec44ac
+
+include:
+- resources/*/*.yml
+- resources/*.yml
+
+
+variables:
+  # This variable is used to configure the bundle.
+  # See XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX for documentation.
+  prefix:
+    description: branch prefix
+  catalog_name:
+    description: "Unity Catalog name for the pipeline"
+    default: padella_dev  # Replace with your actual catalog name
+  environment:
+    description: "Environment for the pipeline (dev/test/prod)"
+    default: dev  # Replace with your actual environment
+  # workday_report_url:
+  #   description: "Workday report URL"
+  #   default: https://wd2-impl-services1.workday.com/ccx/service/customreport2/hss8
+  # workday_connection:
+  #   description: "Workday connection name"
+  #   default: financial-report-connection
+  policy_id:
+    description: An existing policy
+    lookup:
+      cluster_policy: 'Job Compute'
+  aws_account_id:
+    description: "Tanga AWS account ID"
+    default: "945519043780"
+  soap_64gb_ram_job_cluster:
+    description: 'SOAP 64 RAM Job Cluster Configuration'
+    type: complex
+    default:
+      spark_version: 16.4.x-scala2.12
+      aws_attributes:
+        first_on_demand: 1
+        availability: SPOT_WITH_FALLBACK
+        zone_id: auto
+        spot_bid_price_percent: 100
+      driver_node_type_id: r6i.2xlarge
+      node_type_id: r6i.xlarge
+      spark_conf:
+        spark.databricks.delta.preview.enabled: true
+        spark.databricks.delta.properties.defaults.autoOptimize.optimizeWrite: true
+        spark.databricks.delta.properties.defaults.autoOptimize.autoCompact: true
+      spark_env_vars:
+        PYSPARK_PYTHON: /databricks/python3/bin/python3
+      enable_elastic_disk: true
+      policy_id: ${var.policy_id}
+      data_security_mode: SINGLE_USER
+      runtime_engine: PHOTON
+      kind: CLASSIC_PREVIEW
+      is_single_node: false
+      num_workers: 1
+
+targets:
+    dev:
+      # The default target uses 'mode: production' to use existing clusters.
+      # - Deployed resources use existing cluster configurations
+      # - Any job schedules and triggers are paused by default.
+      mode: development
+      default: true
+      workspace:
+        host: https://dbc-7976d0d6-ebb4.cloud.databricks.com
+        root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target}
+      permissions:
+        - user_name: ${workspace.current_user.userName}
+          level: CAN_MANAGE
+      variables:
+        catalog_name: padella_dev
+        environment: dev
+        # workday_report_url: https://wd2-impl-services1.workday.com/ccx/service/customreport2/hss8
+        # workday_connection: financial-report-connection
+        aws_account_id: "945519043780"
+
+    dev-test:
+      mode: development
+      workspace:
+        host: https://dbc-5c1d9585-e750.cloud.databricks.com
+            # We explicitly deploy to /Workspace/Users/sturmm@hss.edu to make sure we only have a single copy.
+        root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target}
+      permissions:
+        - user_name: ${workspace.current_user.userName}
+          level: CAN_MANAGE
+      variables:
+        catalog_name: padella_test
+        environment: test
+        # workday_report_url: https://wd2-impl-services1.workday.com/ccx/service/customreport2/hss8
+        # workday_connection: financial-report-connection
+        aws_account_id: "775039501667"
+
+    test:
+      mode: production
+      workspace:
+        host: https://dbc-5c1d9585-e750.cloud.databricks.com
+            # We explicitly deploy to /Workspace/Users/sturmm@hss.edu to make sure we only have a single copy.
+        root_path: /Workspace/Shared/.bundle/${bundle.name}/${bundle.target}
+      permissions:
+        - group_name: DataBricks-Padella
+          level: CAN_MANAGE
+      variables:
+        catalog_name: padella_test
+        environment: test
+        # workday_report_url: https://services1.myworkday.com/ccx/service/customreport2/hss
+        # workday_connection: workday-ras-prod-financial-report-connection
+        aws_account_id: "775039501667"
+      run_as:
+        # This runs as sturmm@hss.edu in production. Alternatively,
+        # a service principal could be used here using service_principal_name
+        # (see Databricks documentation).
+        service_principal_name: 31331131-d3ad-4da3-a9b6-f2b211a4f868 #TODO: hard code
+        
+    prod:
+      mode: production
+      workspace:
+        host: https://dbc-481047ab-652e.cloud.databricks.com
+        # We explicitly deploy to /Workspace/Users/sturmm@hss.edu to make sure we only have a single copy.
+        root_path: /Workspace/Shared/.bundle/${bundle.name}/${bundle.target}
+      permissions:
+        - group_name: DataBricks-Padella
+          level: CAN_VIEW
+      variables:
+        catalog_name: padella_prod
+        environment: prod
+        workday_report_url: https://services1.myworkday.com/ccx/service/customreport2/hss
+        workday_connection: workday-ras-prod-financial-report-connection
+        aws_account_id: "423711403757"
+      run_as:
+        # This runs as sturmm@hss.edu in production. Alternatively,
+        # a service principal could be used here using service_principal_name
+        # (see Databricks documentation).
+        service_principal_name: 3ace4c2e-28b5-418e-a91c-d14ed3678445 #TODO: hard code
